@@ -1,12 +1,10 @@
 """Рисует блюда для готовых рецептов, чтобы карточки в макете не были пустыми.
 
-Картинки абстрактные и лежат в uploads/seed. Свои фото загружай через POST /upload.
+Рисунок создаётся на лету, файлы на диск не пишутся. Картинки абстрактные. Свои фото загружай через POST /upload.
 """
 
 import random
 from math import cos, pi, sin
-
-from .config import UPLOAD_DIR
 
 # фон, еда, акцент, зелень
 PALETTES = {
@@ -17,16 +15,7 @@ PALETTES = {
 }
 
 
-def poster_url(number: int, title: str, category: str) -> str:
-    folder = UPLOAD_DIR / "seed"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"recipe-{number:02}.svg"
-    if not path.exists():
-        path.write_text(_draw(title, category), encoding="utf-8")
-    return f"/uploads/seed/{path.name}"
-
-
-def _draw(title: str, category: str) -> str:
+def draw(title: str, category: str) -> str:
     rnd = random.Random(title)  # у одного названия всегда одна и та же картинка
     back, food, accent, green = PALETTES[category]
     parts = [

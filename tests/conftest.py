@@ -5,7 +5,8 @@ import tempfile
 
 _tmp = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(_tmp, "test.db")
-os.environ["UPLOAD_DIR"] = os.path.join(_tmp, "uploads")
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "")  # можно прогнать и на PostgreSQL
+os.environ["POSTGRES_URL"] = ""
 os.environ["SECRET_KEY"] = "test-secret-key-only-for-tests-0123456789"
 
 import pytest

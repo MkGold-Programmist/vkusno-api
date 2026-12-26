@@ -6,9 +6,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
-from .config import CORS_ORIGINS, UPLOAD_DIR
+from .config import CORS_ORIGINS
 from .errors import setup_errors
 from .routers import auth, recipes, upload
 from .seed import prepare_database
@@ -76,7 +75,6 @@ setup_errors(app)
 app.include_router(auth.router)
 app.include_router(recipes.router)
 app.include_router(upload.router)
-app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 
 @app.get("/", include_in_schema=False)

@@ -6,7 +6,7 @@ users ──< recipes ──< tips
 
 import datetime as dt
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -69,3 +69,12 @@ class Tip(Base):
     @property
     def author(self) -> str:
         return self.user.name
+
+
+class Image(Base):
+    """Служебная таблица: загруженные картинки. Лежат в базе, потому что на хостинге файлы не сохраняются."""
+
+    __tablename__ = "images"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)

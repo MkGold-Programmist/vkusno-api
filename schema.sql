@@ -10,6 +10,12 @@ CREATE TABLE users (
     UNIQUE (email)
 );
 
+CREATE TABLE images (
+    name VARCHAR(40) NOT NULL, 
+    data BLOB NOT NULL, 
+    PRIMARY KEY (name)
+);
+
 CREATE TABLE recipes (
     id INTEGER NOT NULL, 
     user_id INTEGER NOT NULL, 
@@ -38,9 +44,9 @@ CREATE TABLE tips (
     FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_recipes_user_date ON recipes (user_id, date);
-
 CREATE INDEX ix_recipes_user_category ON recipes (user_id, category);
+
+CREATE INDEX ix_recipes_user_date ON recipes (user_id, date);
 
 CREATE INDEX ix_recipes_user_new ON recipes (user_id, id);
 

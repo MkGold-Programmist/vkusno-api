@@ -1,5 +1,6 @@
 """Настройки проекта. Всё, что можно менять, собрано здесь."""
 
+import hashlib
 import os
 import secrets
 from pathlib import Path
@@ -20,9 +21,13 @@ def _load_env() -> None:
 
 
 def _secret_key() -> str:
-    """Секрет из .env, а если его нет, то из файла .secret_key (создаётся сам)."""
+    """Секрет из SECRET_KEY, а если его нет, то из файла .secret_key (создаётся сам)."""
     if key := os.getenv("SECRET_KEY"):
         return key
+    if DATABASE_URL:  # на хостинге секрет должен быть одинаковым у всех копий сервера
+        return hashlib.sha256(f"token:{DATABASE_URL}".encode()).hexdigest()
+    if ON_VERCEL:
+        return secrets.token_hex(32)
     path = BASE_DIR / ".secret_key"
     if not path.exists():
         path.write_text(secrets.token_hex(32), encoding="utf-8")
@@ -31,9 +36,12 @@ def _secret_key() -> str:
 
 _load_env()
 
-DB_PATH = Path(os.getenv("DB_PATH") or BASE_DIR / "vkusno.db")
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or BASE_DIR / "uploads")
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+# На Vercel папка проекта только для чтения, писать можно лишь во временную /tmp.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+
+# Есть DATABASE_URL: работаем с PostgreSQL (Neon, Supabase). Нет: с файлом SQLite.
+DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or ""
+DB_PATH = Path(os.getenv("DB_PATH") or (Path("/tmp") if ON_VERCEL else BASE_DIR) / "vkusno.db")
 
 SECRET_KEY = _secret_key()
 TOKEN_DAYS = 7  # сколько дней живёт вход
