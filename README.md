@@ -1,40 +1,61 @@
-# Вкусно: бэкенд для макета №3
+# Вкусно: API для макета №3
 
-FastAPI + SQLite на компьютере, PostgreSQL на хостинге. Регистрация, вход, рецепты, поиск, фильтр, сортировка, страницы, сводка, советы, загрузка картинок.
+Готовый бэкенд для фронтенда на React и Redux: регистрация, вход, рецепты, поиск, фильтр, сортировка, страницы, сводка, советы, загрузка картинок.
 
-## Запуск
+## Как пользоваться
 
-Нужен Python 3.10 или новее.
+API работает в интернете, запускать ничего не нужно. Открой его адрес в браузере: появится Swagger. Под каждым запросом там есть готовый пример на Redux Toolkit.
 
-**Windows:** открой `start.bat` двойным щелчком. В первый раз он сам поставит библиотеки (нужен интернет), потом откроет Swagger.
+1. Поставь библиотеки: `npm install @reduxjs/toolkit react-redux react-router-dom`
+2. Скопируй в свой проект файлы из папки `react/`.
+3. Создай файл `.env` с адресом API: `VITE_API_URL=https://АДРЕС-API`
+4. Подключи `store` через `<Provider>` и вызывай запросы:
 
-**Вручную:**
+```jsx
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchRecipes } from './store/recipesSlice'
 
-```bash
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m uvicorn app.main:app --reload --port 8002
+function List() {
+  const dispatch = useDispatch()
+  const { list, listStatus, listError } = useSelector((s) => s.recipes)
+
+  useEffect(() => { dispatch(fetchRecipes()) }, [dispatch])
+
+  if (listStatus === 'failed') return <p>{listError.message}</p>
+  if (listStatus !== 'succeeded') return <p>Загрузка...</p>
+  return list.items.map((item) => <p key={item.id}>{item.title}</p>)
+}
 ```
 
-| Что | Адрес |
-|---|---|
-| API | http://localhost:8002 |
-| Swagger UI | http://localhost:8002/docs |
+Для списка сначала нужно войти: `await dispatch(login({ email, password })).unwrap()`.
 
-Странице Swagger нужен интернет: её оформление грузится с CDN. Само API работает и без него.
+Как собрать каждый экран макета, с размерами, цветами и кодом, написано в **[ПОДСКАЗКИ.md](ПОДСКАЗКИ.md)**.
 
-## Готовые аккаунты
+## Аккаунт с готовыми данными
 
-| Почта | Пароль | Что внутри |
-|---|---|---|
-| alina@example.com | alina12345 | 24 записи, как в макете |
-| timur@example.com | timur12345 | 1 запись, чтобы проверить: чужое не видно |
+`alina@example.com` / `alina12345`: 24 записи, как в макете. Он общий для всех, поэтому в нём только смотри. Для создания, изменения и удаления зарегистрируй свой аккаунт.
 
-Вернуть данные к началу: `reset.bat` (сначала останови сервер).
+## Запросы
+
+| Метод | Адрес | Что делает | Вызов в Redux |
+|---|---|---|---|
+| POST | `/auth/register` | регистрация, сразу отдаёт токен | `register` |
+| POST | `/auth/login` | вход | `login` |
+| GET | `/me` | кто вошёл | `loadMe` |
+| PATCH | `/me` | имя, почта, пароль | `updateMe` |
+| GET | `/recipes?q=&category=&sort=&page=` | список (ещё есть `status` и `limit`) | `fetchRecipes` |
+| GET | `/recipes/stats` | цифры и график | `fetchStats` |
+| GET | `/recipes/:id` | одна запись, внутри `tips` | `fetchRecipe` |
+| POST | `/recipes` | создать | `createRecipe` |
+| PATCH | `/recipes/:id` | изменить | `updateRecipe` |
+| DELETE | `/recipes/:id` | удалить | `deleteRecipe` |
+| POST | `/recipes/:id/tips` | добавить совет | `addTip` |
+| POST | `/upload` | загрузить картинку | `uploadImage` |
+
+Все запросы, кроме регистрации и входа, требуют заголовок `Authorization: Bearer <token>`. Файл `api.js` добавляет его сам.
 
 ## База данных
-
-Файл `vkusno.db`. Его можно открыть в программе DB Browser for SQLite. Полная схема лежит в `schema.sql`.
 
 ```
 users ──< recipes ──< tips
@@ -44,7 +65,7 @@ users ──< recipes ──< tips
 | Таблица | Колонки |
 |---|---|
 | `users` | id, name, email, password_hash, created_at |
-| `recipes` | id, user_id, title, subtitle, category, status, date, amount, description, image_url, **planned_at**, **updated_at** |
+| `recipes` | id, user_id, title, subtitle, category, status, date, amount, description, image_url, planned_at, updated_at |
 | `tips` | id, recipe_id, user_id, text, created_at |
 
 Что значат общие имена колонок в этом проекте:
@@ -60,68 +81,14 @@ users ──< recipes ──< tips
 | description | Приготовление | до 500 символов |
 | planned_at | «Приготовить» | ГГГГ-ММ-ДДTЧЧ:ММ, местное время |
 
-Есть ещё служебная таблица `images`: в ней лежат картинки, загруженные через `POST /upload`.
+Колонок `planned_at` и `updated_at` нет на экране «00 Задание». Они нужны, чтобы собрать плитку «Приготовить: в субботу, к 18:00» и надпись «Последняя правка: 13 января». Есть ещё служебная таблица `images` для загруженных картинок. Полная схема лежит в `schema.sql`.
 
-Колонок `planned_at` и `updated_at` нет на экране «00 Задание». Я добавил их, потому что без них не собрать плитку «Приготовить: в субботу, к 18:00» и надпись «Последняя правка: 13 января».
+## Для владельца API
 
-**Скорость и надёжность**
-- Индексы начинаются с `user_id`, потому что с него начинается каждый запрос.
-- Список отдаётся по 8 записей, сводка считается в самой базе.
-- Поиск понимает кириллицу в любом регистре (обычный SQLite этого не умеет).
-- При удалении записи база сама удаляет её советы.
-- Пароли хранятся только в виде хеша (scrypt с солью).
+Стек: FastAPI, SQLAlchemy, PostgreSQL. Хостинг: Vercel.
 
-## Запросы
+1. Подключи репозиторий к проекту на Vercel.
+2. В проекте открой **Storage**, создай базу **Neon** и подключи её. Переменная `DATABASE_URL` появится сама.
+3. Нажми **Redeploy**. Таблицы и готовые записи создадутся сами.
 
-Одиннадцать запросов из задания и ещё один, `POST /upload`: он нужен блоку «Выберите изображение».
-
-| Метод | Адрес | Что делает |
-|---|---|---|
-| POST | `/auth/register` | регистрация, сразу отдаёт токен |
-| POST | `/auth/login` | вход |
-| GET | `/me` | кто вошёл |
-| PATCH | `/me` | имя, почта, пароль |
-| GET | `/recipes?q=&category=&sort=&page=` | список (ещё есть `status` и `limit`) |
-| GET | `/recipes/stats` | цифры и график |
-| GET | `/recipes/:id` | одна запись, внутри `tips` |
-| POST | `/recipes` | создать |
-| PATCH | `/recipes/:id` | изменить |
-| DELETE | `/recipes/:id` | удалить |
-| POST | `/recipes/:id/tips` | добавить совет |
-| POST | `/upload` | загрузить картинку |
-
-## Папки
-
-```
-app/
-  main.py        запуск, CORS, описание Swagger
-  config.py      настройки
-  database.py    подключение к SQLite или PostgreSQL
-  models.py      таблицы
-  schemas.py     что принимаем и что отдаём
-  security.py    пароли и токены
-  errors.py      ошибки форм на русском
-  seed.py        данные из макета
-  posters.py     рисует картинки для готовых записей
-  routers/       сами запросы
-react/           api.js и format.js, их копируешь в свой React-проект
-tests/           тесты:  .venv\Scripts\python -m pytest
-```
-
-Как собрать по этому API каждый экран, написано в **ПОДСКАЗКИ.md**.
-
-## Выложить на Vercel
-
-Vercel сам находит `app/main.py` и библиотеки из `requirements.txt`, менять настройки сборки не нужно.
-
-1. Загрузи код в GitHub и подключи репозиторий к проекту на Vercel.
-2. В проекте открой **Storage** и создай базу **Neon** (PostgreSQL). Подключи её к проекту: переменная `DATABASE_URL` появится сама.
-3. Нажми **Redeploy**: новые переменные начинают работать только после нового деплоя.
-4. Открой адрес проекта: появится Swagger, таблицы и 24 записи создадутся сами.
-5. В React-проекте на хостинге задай `VITE_API_URL` с адресом бэкенда, а здесь `CORS_ORIGINS` с адресом сайта.
-
-**Без базы** сервер тоже запустится, но это только для показа: файлы на Vercel временные, поэтому новые записи и вход будут пропадать.
-
-**У каждого бэкенда должна быть своя база.** В «Кадре» и «Вкусно» есть таблица `users`, в общей базе они помешают друг другу.
-
-Vercel не принимает запросы больше 4,5 МБ, поэтому картинка на 5 МБ пройдёт только на твоём компьютере.
+Без базы новые записи будут пропадать. У «Кадра» и «Вкусно» должны быть **разные** базы: в обеих есть таблица `users`.

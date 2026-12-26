@@ -135,7 +135,20 @@ def test_upload(api, alina):
 
 
 def test_cors_and_docs(api):
-    r = api.get("/docs", headers={"Origin": "http://localhost:5173"})
-    assert r.status_code == 200 and r.headers["access-control-allow-origin"] == "http://localhost:5173"
-    assert "access-control-allow-origin" not in api.get("/docs", headers={"Origin": "https://evil.example"}).headers
-    assert api.get("/openapi.json").status_code == 200
+    for origin in ("http://localhost:5173", "https://student.vercel.app"):
+        r = api.get("/docs", headers={"Origin": origin})
+        assert r.status_code == 200 and r.headers["access-control-allow-origin"] == "*"
+
+
+def test_guide_shows_real_address(api):
+    r = api.get("/openapi.json", headers={"Host": "my-api.vercel.app", "X-Forwarded-Proto": "https"})
+    assert "АДРЕС-API" not in r.text and "https://my-api.vercel.app/files/api.js" in r.text
+    for path, methods in r.json()["paths"].items():
+        for method, op in methods.items():
+            assert "Как вызвать в Redux" in op["description"], (method, path)
+    for name in ("api.js", "store.js", "authSlice.js", "recipesSlice.js", "format.js"):
+        assert api.get(f"/files/{name}").status_code == 200, name
+    assert "https://my-api.vercel.app" in api.get(
+        "/files/api.js", headers={"Host": "my-api.vercel.app", "X-Forwarded-Proto": "https"}).text
+    assert api.get("/files/../app/config.py").status_code == 404
+    assert api.get("/files/config.py").status_code == 404

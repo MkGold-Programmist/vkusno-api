@@ -1,7 +1,7 @@
 """Заполняет базу данными из макета.
 
 Срабатывает само при первом запуске, когда база пустая.
-Вернуть всё к началу:  reset.bat  или  python -m app.seed --reset
+Вернуть всё к началу:  python -m app.seed --reset
 """
 
 import datetime as dt
